@@ -20,7 +20,7 @@ class NanukSync < Formula
 
     # Only the standard library is needed. -I keeps the environment out of Python's path.
     (bin/"nanuk").write <<~PYTHON
-      #!#{Formula["python@3.14"].opt_bin}/python3.14 -I
+      #!#{formula_opt_bin("python@3.14")}/python3.14 -I
       import sys
 
       sys.path.insert(0, "#{opt_libexec}")

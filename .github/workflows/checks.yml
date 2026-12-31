@@ -15,6 +15,17 @@ env:
   HOMEBREW_NO_ANALYTICS: 1
 
 jobs:
+  style:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew update -q
+      - run: |
+          brew tap tipiweb/tap "$GITHUB_WORKSPACE"
+          brew trust --formula tipiweb/tap/nanuk-sync
+          brew style tipiweb/tap
+          brew audit --strict --online tipiweb/tap/nanuk-sync
+
   mac:
     strategy:
       fail-fast: false
@@ -24,12 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: brew update -q
-      - name: Style and audit of this version of the formula
+      - name: Use this version of the formula, not the published one
         run: |
           brew tap tipiweb/tap "$GITHUB_WORKSPACE"
           brew trust --formula tipiweb/tap/nanuk-sync
-          brew style tipiweb/tap
-          brew audit --strict --online tipiweb/tap/nanuk-sync
       - run: brew install tipiweb/tap/nanuk-sync
       - run: brew test tipiweb/tap/nanuk-sync
       - name: The app opens
