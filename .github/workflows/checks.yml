@@ -1,0 +1,60 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 4 * * 1"  # a new Homebrew or Python can break the formula without a change here
+
+permissions:
+  contents: read
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  HOMEBREW_NO_ANALYTICS: 1
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew update -q
+      - name: Style and audit of this version of the formula
+        run: |
+          brew tap tipiweb/tap "$GITHUB_WORKSPACE"
+          brew trust --formula tipiweb/tap/nanuk-sync
+          brew style tipiweb/tap
+          brew audit --strict --online tipiweb/tap/nanuk-sync
+      - run: brew install tipiweb/tap/nanuk-sync
+      - run: brew test tipiweb/tap/nanuk-sync
+      - name: The app opens
+        run: |
+          nanuk --version
+          nanuk web --no-browser > "$RUNNER_TEMP/address.txt" &
+          for _ in $(seq 30); do [ -s "$RUNNER_TEMP/address.txt" ] && break; sleep 1; done
+          curl -sfL -c "$RUNNER_TEMP/c" -b "$RUNNER_TEMP/c" "$(head -1 "$RUNNER_TEMP/address.txt")" | grep "Nanuk Sync"
+          kill %1
+      - name: The copy at login starts, with a path that an upgrade keeps
+        run: |
+          nanuk auto --install
+          grep "$(brew --prefix)/opt/nanuk-sync/bin/nanuk" ~/Library/LaunchAgents/nanuk-sync-auto.plist
+          sleep 5
+          launchctl list | grep "^[0-9].*nanuk-sync-auto"  # a number: it is running
+          brew reinstall tipiweb/tap/nanuk-sync
+          nanuk auto --install
+          nanuk auto --uninstall
+          ! launchctl list | grep nanuk-sync-auto
+      - run: brew uninstall nanuk-sync && ! command -v nanuk
+
+  person:
+    # The one line of the README, on a Mac that knows nothing of this tap.
+    if: github.event_name != 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - run: brew install tipiweb/tap/nanuk-sync
+      - run: nanuk --version
